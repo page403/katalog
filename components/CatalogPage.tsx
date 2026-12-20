@@ -610,7 +610,7 @@ export default function CatalogPage({
                 onChange={(e) => setOnlyWithKemasan(e.target.checked)}
                 className="h-4 w-4 rounded border-gray-300"
               />
-              <span>Kemasan only</span>
+              <span>yg ready</span>
             </label>
           </div>
         )}
