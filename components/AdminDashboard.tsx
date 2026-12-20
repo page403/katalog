@@ -163,6 +163,28 @@ export default function AdminDashboard({ initialProducts }: AdminDashboardProps)
     }
   };
 
+  const handleToggleStatus = async (product: Product) => {
+    const nextStatus = product.status === 'archived' ? 'published' : 'archived';
+
+    try {
+      const res = await fetch('/api/products/toggle', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ id: product.id, status: nextStatus }),
+      });
+
+      if (res.ok) {
+        const updated = await res.json();
+        setProducts(products.map(p => (p.id === product.id ? { ...p, ...updated } : p)));
+        router.refresh();
+      } else {
+        alert('Failed to update product status');
+      }
+    } catch (err) {
+      alert('An error occurred');
+    }
+  };
+
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setMessage('');
@@ -548,7 +570,7 @@ export default function AdminDashboard({ initialProducts }: AdminDashboardProps)
           sidebarCollapsed ? 'md:ml-20' : 'md:ml-64'
         }`}
       >
-        <div className="max-w-6xl mx-auto">
+        <div className={currentView === 'products' ? 'mx-auto' : 'max-w-6xl mx-auto'}>
           {currentView === 'home' && (
             <div>
               <h1 className="text-3xl font-bold mb-8 text-gray-800">Welcome, Admin</h1>
@@ -722,6 +744,9 @@ export default function AdminDashboard({ initialProducts }: AdminDashboardProps)
                         </td>
                         <td className="px-6 py-4 whitespace-nowrap text-right text-sm font-medium">
                           <button onClick={() => handleEditClick(product)} className="text-blue-600 hover:text-blue-900 mr-4">Edit</button>
+                          <button onClick={() => handleToggleStatus(product)} className="text-indigo-600 hover:text-indigo-900 mr-4">
+                            {product.status === 'archived' ? 'Unarchive' : 'Archive'}
+                          </button>
                           <button onClick={() => handleDeleteClick(product.id)} className="text-red-600 hover:text-red-900">Delete</button>
                         </td>
                       </tr>
