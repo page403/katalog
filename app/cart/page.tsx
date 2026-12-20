@@ -74,7 +74,7 @@ export default function CartPage() {
                   <div className="flex items-center gap-4">
                     <div className="relative h-16 w-16 bg-white rounded">
                       <Image
-                        src={it.image || 'https://placehold.co/400'}
+                        src={it.image || 'https://lh3.googleusercontent.com/pw/AP1GczNOqBf8pACDLficcD7rVJPe4PWy-ZTK8EIt8IsRJPzo50lSEiiazRu3ZqMH3esevR8fiB7A68UOQWDggFN1bMf-TiTp6QaQjtsGfSuX_HiIG19AVa9X2bsN5-h_t-QV1Zv-xhguBYi75PFizmZg-1McaA=w508-h381-s-no?authuser=1'}
                         alt={it.title}
                         fill
                         className="object-cover rounded"

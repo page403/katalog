@@ -454,7 +454,7 @@ export default function CatalogPage({
                 <div key={product.id} className="bg-white rounded-xl shadow-sm ring-1 ring-gray-200 overflow-hidden hover:shadow-md transition-shadow">
                   <div className="relative w-full bg-white aspect-[4/3]">
                     <Image
-                      src={product.image || 'https://placehold.co/400'}
+                      src={product.image || 'https://lh3.googleusercontent.com/pw/AP1GczNOqBf8pACDLficcD7rVJPe4PWy-ZTK8EIt8IsRJPzo50lSEiiazRu3ZqMH3esevR8fiB7A68UOQWDggFN1bMf-TiTp6QaQjtsGfSuX_HiIG19AVa9X2bsN5-h_t-QV1Zv-xhguBYi75PFizmZg-1McaA=w508-h381-s-no?authuser=1'}
                       alt={product.title}
                       fill
                       className="object-cover"

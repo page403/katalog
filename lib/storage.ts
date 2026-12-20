@@ -308,7 +308,7 @@ export async function addProduct(input: AddProductInput): Promise<Product> {
     ...input,
     price: normalizePrice(input.price),
     description: input.description || '',
-    image: input.image || 'https://placehold.co/400',
+    image: input.image || 'https://lh3.googleusercontent.com/pw/AP1GczNOqBf8pACDLficcD7rVJPe4PWy-ZTK8EIt8IsRJPzo50lSEiiazRu3ZqMH3esevR8fiB7A68UOQWDggFN1bMf-TiTp6QaQjtsGfSuX_HiIG19AVa9X2bsN5-h_t-QV1Zv-xhguBYi75PFizmZg-1McaA=w508-h381-s-no?authuser=1',
     supplierId: input.supplierId || null,
     tagId: input.tagId || null,
     tagIds: input.tagIds && input.tagIds.length ? input.tagIds : (input.tagId ? [input.tagId] : []),
@@ -412,7 +412,7 @@ function mergeImportedProducts(
         title: item.title,
         price: 0,
         description: '',
-        image: 'https://placehold.co/400',
+        image: 'https://lh3.googleusercontent.com/pw/AP1GczNOqBf8pACDLficcD7rVJPe4PWy-ZTK8EIt8IsRJPzo50lSEiiazRu3ZqMH3esevR8fiB7A68UOQWDggFN1bMf-TiTp6QaQjtsGfSuX_HiIG19AVa9X2bsN5-h_t-QV1Zv-xhguBYi75PFizmZg-1McaA=w508-h381-s-no?authuser=1',
         supplierId: null,
         tagId: null,
         tagIds: [],
@@ -452,7 +452,7 @@ export async function importProducts(
       } else {
         await sql`
           INSERT INTO products (id, title, price, description, image, status, kemasan, kode_supplier)
-          VALUES (${`${Date.now()}${Math.random().toString(36).slice(2, 7)}`}, ${item.title}, 0, '', 'https://placehold.co/400', 'published', ${item.kemasan ?? null}, ${item.kodeSupplier ?? null})
+          VALUES (${`${Date.now()}${Math.random().toString(36).slice(2, 7)}`}, ${item.title}, 0, '', 'https://lh3.googleusercontent.com/pw/AP1GczNOqBf8pACDLficcD7rVJPe4PWy-ZTK8EIt8IsRJPzo50lSEiiazRu3ZqMH3esevR8fiB7A68UOQWDggFN1bMf-TiTp6QaQjtsGfSuX_HiIG19AVa9X2bsN5-h_t-QV1Zv-xhguBYi75PFizmZg-1McaA=w508-h381-s-no?authuser=1', 'published', ${item.kemasan ?? null}, ${item.kodeSupplier ?? null})
         `;
         added++;
       }
