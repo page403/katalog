@@ -47,6 +47,7 @@ export default function AdminDashboard({ initialProducts }: AdminDashboardProps)
   // View State
   const [currentView, setCurrentView] = useState<'home' | 'products' | 'suppliers' | 'banners' | 'settings'>('home');
   const [sidebarCollapsed, setSidebarCollapsed] = useState(true);
+  const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
 
   // Supplier Form State
   const [editingSupplierId, setEditingSupplierId] = useState<string | null>(null);
@@ -320,6 +321,11 @@ export default function AdminDashboard({ initialProducts }: AdminDashboardProps)
     router.refresh();
   };
 
+  const selectView = (view: typeof currentView) => {
+    setCurrentView(view);
+    setMobileMenuOpen(false);
+  };
+
   const handleSupplierSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setSupplierMessage('');
@@ -378,25 +384,58 @@ export default function AdminDashboard({ initialProducts }: AdminDashboardProps)
 
   return (
     <div className="min-h-screen bg-gray-100 p-4">
+      {/* Mobile Header */}
+      <div className="md:hidden flex items-center justify-between mb-4">
+        <span className="text-xl font-bold">Admin</span>
+        <button
+          onClick={() => {
+            setSidebarCollapsed(false);
+            setMobileMenuOpen(true);
+          }}
+          className="p-2 rounded-md border border-gray-200 bg-white"
+          aria-label="Open menu"
+          aria-expanded={mobileMenuOpen}
+        >
+          ☰
+        </button>
+      </div>
+
+      {/* Mobile Overlay */}
+      {mobileMenuOpen && (
+        <div
+          className="fixed inset-0 bg-black/30 z-30 md:hidden"
+          onClick={() => setMobileMenuOpen(false)}
+        />
+      )}
+
       {/* Sidebar */}
       <aside
-        className={`${
-          sidebarCollapsed ? 'w-20' : 'w-64'
-        } bg-white rounded-xl shadow-sm border border-gray-200 transition-all duration-300 flex flex-col absolute left-0 fixed h-full z-20`}
+        className={`fixed left-0 top-0 z-40 md:z-20 flex flex-col bg-white shadow-sm border border-gray-200 transition-transform duration-300 w-64 h-full
+        md:top-4 md:h-[calc(100vh-2rem)] md:rounded-xl md:transition-all
+        ${sidebarCollapsed ? 'md:w-20' : 'md:w-64'}
+        ${mobileMenuOpen ? 'translate-x-0' : '-translate-x-full md:translate-x-0'}`}
       >
         <div className="p-4 flex items-center justify-between">
-          {!sidebarCollapsed && <span className="text-xl font-bold">Admin</span>}
+          <span className={`text-xl font-bold ${sidebarCollapsed ? 'md:hidden' : ''}`}>Admin</span>
           <button
             onClick={() => setSidebarCollapsed(!sidebarCollapsed)}
-            className="p-2 hover:bg-gray-800 rounded transition-colors"
+            className="hidden md:block p-2 hover:bg-gray-100 rounded transition-colors"
+            aria-label={sidebarCollapsed ? 'Expand sidebar' : 'Collapse sidebar'}
           >
             {sidebarCollapsed ? '→' : '←'}
+          </button>
+          <button
+            onClick={() => setMobileMenuOpen(false)}
+            className="md:hidden p-2 hover:bg-gray-100 rounded transition-colors"
+            aria-label="Close menu"
+          >
+            ✕
           </button>
         </div>
 
         <nav className="flex-1 mt-4 space-y-2 px-2">
           <button
-            onClick={() => setCurrentView('home')}
+            onClick={() => selectView('home')}
             className={`w-full flex items-center p-3 rounded transition-colors ${
               currentView === 'home' ? 'bg-blue-600' : 'hover:bg-gray-800'
             }`}
@@ -405,7 +444,7 @@ export default function AdminDashboard({ initialProducts }: AdminDashboardProps)
             {!sidebarCollapsed && <span>Home</span>}
           </button>
           <button
-            onClick={() => setCurrentView('products')}
+            onClick={() => selectView('products')}
             className={`w-full flex items-center p-3 rounded transition-colors ${
               currentView === 'products' ? 'bg-blue-600' : 'hover:bg-gray-800'
             }`}
@@ -435,7 +474,7 @@ export default function AdminDashboard({ initialProducts }: AdminDashboardProps)
 
         <div className="p-2 mt-auto">
           <button
-            onClick={() => setCurrentView('settings')}
+            onClick={() => selectView('settings')}
             className={`w-full flex items-center p-3 rounded transition-colors mb-2 ${
               currentView === 'settings' ? 'bg-blue-600' : 'hover:bg-gray-800'
             }`}
@@ -455,9 +494,9 @@ export default function AdminDashboard({ initialProducts }: AdminDashboardProps)
 
       {/* Main Content */}
       <main
-        className={`flex-1 transition-all duration-300 ${
-          sidebarCollapsed ? 'ml-20' : 'ml-64'
-        } p-8`}
+        className={`flex-1 transition-all duration-300 md:p-8 ${
+          sidebarCollapsed ? 'md:ml-20' : 'md:ml-64'
+        }`}
       >
         <div className="max-w-6xl mx-auto">
           {currentView === 'home' && (
@@ -593,7 +632,7 @@ export default function AdminDashboard({ initialProducts }: AdminDashboardProps)
               </div>
 
               {/* Product List Section */}
-              <div className="bg-white rounded-xl shadow-sm border border-gray-200 overflow-hidden">
+              <div className="bg-white rounded-xl shadow-sm border border-gray-200 overflow-x-auto">
                 <table className="min-w-full divide-y divide-gray-200">
                   <thead className="bg-gray-50">
                     <tr>
@@ -727,7 +766,7 @@ export default function AdminDashboard({ initialProducts }: AdminDashboardProps)
               </div>
 
               {banners.length > 0 && (
-                <div className="bg-white rounded-xl shadow-sm border border-gray-200 overflow-hidden">
+                <div className="bg-white rounded-xl shadow-sm border border-gray-200 overflow-x-auto">
                   <table className="min-w-full divide-y divide-gray-200">
                     <thead className="bg-gray-50">
                       <tr>
@@ -829,7 +868,7 @@ export default function AdminDashboard({ initialProducts }: AdminDashboardProps)
                 </form>
               </div>
 
-              <div className="bg-white rounded-xl shadow-sm border border-gray-200 overflow-hidden">
+              <div className="bg-white rounded-xl shadow-sm border border-gray-200 overflow-x-auto">
                 <table className="min-w-full divide-y divide-gray-200">
                   <thead className="bg-gray-50">
                     <tr>
