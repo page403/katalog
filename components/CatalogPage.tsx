@@ -14,6 +14,7 @@ type Product = {
   tagId?: string | null;
   tagIds?: string[];
   supplierId?: string | null;
+  kemasan?: string | null;
 };
 
 type Banner = {
@@ -59,6 +60,8 @@ export default function CatalogPage({
   const [minPrice, setMinPrice] = useState<number>(0);
   const [maxPriceFilter, setMaxPriceFilter] = useState<number>(maxPrice);
   const [cartCount, setCartCount] = useState<number>(0);
+  const [onlyWithKemasan, setOnlyWithKemasan] = useState(false);
+  const [menuOpen, setMenuOpen] = useState(false);
 
   const categoryNameById = useMemo(() => {
     const m: Record<string, string> = {};
@@ -188,6 +191,9 @@ export default function CatalogPage({
         return ids.some((id) => set.has(id));
       });
     }
+    if (onlyWithKemasan) {
+      list = list.filter((p) => p.kemasan != null && p.kemasan !== '');
+    }
     list = list.filter((p) => p.price >= minPrice && p.price <= maxPriceFilter);
     switch (sortKey) {
       case 'price_asc':
@@ -229,6 +235,7 @@ export default function CatalogPage({
     sortKey,
     categoryNameById,
     supplierNameById,
+    onlyWithKemasan,
   ]);
 
   return (
@@ -455,6 +462,11 @@ export default function CatalogPage({
                       unoptimized
                       priority={false}
                     />
+                    {product.kemasan && (
+                      <span className="absolute top-2 left-2 bg-black/70 text-white text-xs font-medium px-2 py-1 rounded-md">
+                        {product.kemasan}
+                      </span>
+                    )}
                     <div className="absolute top-2 right-2">
                       {/* removed heart icon */}
                     </div>
@@ -585,6 +597,31 @@ export default function CatalogPage({
             </div>
           )}
         </div>
+      </div>
+
+      {/* Floating filter menu */}
+      <div className="fixed bottom-20 left-4 z-40">
+        {menuOpen && (
+          <div className="absolute bottom-14 left-0 w-56 bg-white rounded-xl shadow-lg ring-1 ring-gray-200 p-3">
+            <label className="flex items-center gap-2 text-sm text-gray-800 cursor-pointer select-none">
+              <input
+                type="checkbox"
+                checked={onlyWithKemasan}
+                onChange={(e) => setOnlyWithKemasan(e.target.checked)}
+                className="h-4 w-4 rounded border-gray-300"
+              />
+              <span>Kemasan only</span>
+            </label>
+          </div>
+        )}
+        <button
+          onClick={() => setMenuOpen((v) => !v)}
+          aria-label="Toggle filter menu"
+          aria-expanded={menuOpen}
+          className="p-3 rounded-full bg-gray-800 text-white shadow hover:bg-gray-900 flex items-center justify-center"
+        >
+          {onlyWithKemasan ? '✓' : '☰'}
+        </button>
       </div>
 
       <button
