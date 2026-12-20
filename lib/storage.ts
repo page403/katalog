@@ -15,6 +15,8 @@ export interface Product {
   status?: 'published' | 'archived';
   categoryId?: string | null;
   pcsPrice?: number | null;
+  kemasan?: string | null;
+  kodeSupplier?: string | null;
 }
 
 export type AddProductInput = {
@@ -27,6 +29,8 @@ export type AddProductInput = {
   tagIds?: string[];
   categoryId?: string | null;
   pcsPrice?: number | string | null;
+  kemasan?: string | null;
+  kodeSupplier?: string | null;
 };
 
 export type UpdateProductInput = {
@@ -40,6 +44,8 @@ export type UpdateProductInput = {
   tagIds?: string[];
   categoryId?: string | null;
   pcsPrice?: number | string | null;
+  kemasan?: string | null;
+  kodeSupplier?: string | null;
 };
 
 const dataFilePath = path.join(process.cwd(), 'data', 'products.json');
@@ -249,14 +255,22 @@ async function ensureTable() {
     ALTER TABLE products
     ADD COLUMN IF NOT EXISTS price_pcs NUMERIC
   `;
+  await sql`
+    ALTER TABLE products
+    ADD COLUMN IF NOT EXISTS kemasan TEXT
+  `;
+  await sql`
+    ALTER TABLE products
+    ADD COLUMN IF NOT EXISTS kode_supplier TEXT
+  `;
 }
 
 export async function getProducts(): Promise<Product[]> {
   if (useDb && sql) {
     await ensureTable();
-    type DbProductRow = { id: string; title: string; price: number | string; price_pcs: number | string | null; description: string; image: string; status: 'published' | 'archived' | null; category_id: string | null; supplier_id: string | null; tag_id: string | null };
+    type DbProductRow = { id: string; title: string; price: number | string; price_pcs: number | string | null; description: string; image: string; status: 'published' | 'archived' | null; category_id: string | null; supplier_id: string | null; tag_id: string | null; kemasan: string | null; kode_supplier: string | null };
     const rows = await sql`
-      SELECT id, title, price, price_pcs, description, image, status, category_id, supplier_id, tag_id
+      SELECT id, title, price, price_pcs, description, image, status, category_id, supplier_id, tag_id, kemasan, kode_supplier
       FROM products
       ORDER BY title
     ` as unknown as DbProductRow[];
@@ -269,6 +283,8 @@ export async function getProducts(): Promise<Product[]> {
       tagId: r.tag_id,
       tagIds: r.tag_id ? r.tag_id.split(',').filter(Boolean) : [],
       pcsPrice: r.price_pcs != null ? Number(r.price_pcs) : null,
+      kemasan: r.kemasan,
+      kodeSupplier: r.kode_supplier,
     }));
   } else if (useKv) {
     const products = await kv.get<Product[]>(KV_KEY);
@@ -299,12 +315,14 @@ export async function addProduct(input: AddProductInput): Promise<Product> {
     categoryId: input.categoryId || null,
     status: 'published',
     pcsPrice: input.pcsPrice != null ? normalizePrice(input.pcsPrice) : null,
+    kemasan: input.kemasan || null,
+    kodeSupplier: input.kodeSupplier || null,
   };
   if (useDb && sql) {
     await ensureTable();
     await sql`
-      INSERT INTO products (id, title, price, price_pcs, description, image, supplier_id, tag_id, category_id, status)
-      VALUES (${newProduct.id}, ${newProduct.title}, ${newProduct.price}, ${newProduct.pcsPrice}, ${newProduct.description}, ${newProduct.image}, ${newProduct.supplierId}, ${(newProduct.tagIds || []).join(',')}, ${newProduct.categoryId}, ${newProduct.status})
+      INSERT INTO products (id, title, price, price_pcs, description, image, supplier_id, tag_id, category_id, status, kemasan, kode_supplier)
+      VALUES (${newProduct.id}, ${newProduct.title}, ${newProduct.price}, ${newProduct.pcsPrice}, ${newProduct.description}, ${newProduct.image}, ${newProduct.supplierId}, ${(newProduct.tagIds || []).join(',')}, ${newProduct.categoryId}, ${newProduct.status}, ${newProduct.kemasan}, ${newProduct.kodeSupplier})
     `;
   } else if (useKv) {
     const products = await getProducts();
@@ -353,17 +371,102 @@ export async function updateProduct(input: UpdateProductInput): Promise<Product>
     const index = products.findIndex((p) => p.id === updatedProduct.id);
     if (index === -1) throw new Error('Product not found');
     const updated = [...products];
-    updated[index] = updatedProduct;
+    updated[index] = { ...products[index], ...updatedProduct };
     await kv.set(KV_KEY, updated);
   } else {
     const products = await getProducts();
     const index = products.findIndex((p) => p.id === updatedProduct.id);
     if (index === -1) throw new Error('Product not found');
     const updated = [...products];
-    updated[index] = updatedProduct;
+    updated[index] = { ...products[index], ...updatedProduct };
     await writeFsProducts(updated);
   }
   return updatedProduct;
+}
+
+export type ImportProductInput = {
+  title: string;
+  kemasan?: string | null;
+  kodeSupplier?: string | null;
+};
+
+function mergeImportedProducts(
+  products: Product[],
+  items: ImportProductInput[]
+): { list: Product[]; added: number; updated: number } {
+  const list = [...products];
+  let added = 0;
+  let updated = 0;
+  for (const item of items) {
+    const index = list.findIndex((p) => p.title === item.title);
+    if (index >= 0) {
+      list[index] = {
+        ...list[index],
+        kemasan: item.kemasan ?? list[index].kemasan ?? null,
+        kodeSupplier: item.kodeSupplier ?? list[index].kodeSupplier ?? null,
+      };
+      updated++;
+    } else {
+      list.push({
+        id: `${Date.now()}${Math.random().toString(36).slice(2, 7)}`,
+        title: item.title,
+        price: 0,
+        description: '',
+        image: 'https://placehold.co/400',
+        supplierId: null,
+        tagId: null,
+        tagIds: [],
+        categoryId: null,
+        status: 'published',
+        pcsPrice: null,
+        kemasan: item.kemasan ?? null,
+        kodeSupplier: item.kodeSupplier ?? null,
+      });
+      added++;
+    }
+  }
+  return { list, added, updated };
+}
+
+export async function importProducts(
+  items: ImportProductInput[]
+): Promise<{ added: number; updated: number }> {
+  if (vercelWithoutStorage) {
+    throw new Error('Storage not configured on Vercel. Set Neon Postgres or Vercel KV environment variables.');
+  }
+  if (useDb && sql) {
+    await ensureTable();
+    let added = 0;
+    let updated = 0;
+    for (const item of items) {
+      const existing = await sql`
+        SELECT id FROM products WHERE title = ${item.title} LIMIT 1
+      ` as unknown as { id: string }[];
+      if (existing.length) {
+        await sql`
+          UPDATE products
+          SET kemasan = ${item.kemasan ?? null}, kode_supplier = ${item.kodeSupplier ?? null}
+          WHERE id = ${existing[0].id}
+        `;
+        updated++;
+      } else {
+        await sql`
+          INSERT INTO products (id, title, price, description, image, status, kemasan, kode_supplier)
+          VALUES (${`${Date.now()}${Math.random().toString(36).slice(2, 7)}`}, ${item.title}, 0, '', 'https://placehold.co/400', 'published', ${item.kemasan ?? null}, ${item.kodeSupplier ?? null})
+        `;
+        added++;
+      }
+    }
+    return { added, updated };
+  }
+  const products = await getProducts();
+  const { list, added, updated } = mergeImportedProducts(products, items);
+  if (useKv) {
+    await kv.set(KV_KEY, list);
+  } else {
+    await writeFsProducts(list);
+  }
+  return { added, updated };
 }
 
 export async function deleteProduct(id: string): Promise<boolean> {
