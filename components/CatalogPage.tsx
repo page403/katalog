@@ -463,7 +463,7 @@ export default function CatalogPage({
                       priority={false}
                     />
                     {product.kemasan && (
-                      <span className="absolute top-2 left-2 bg-black/70 text-white text-xs font-medium px-2 py-1 rounded-md">
+                      <span className="absolute top-2 left-2 bg-gray-800/80 text-white text-xs font-semibold px-2 py-1 rounded-md">
                         {product.kemasan}
                       </span>
                     )}
