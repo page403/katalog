@@ -35,7 +35,6 @@ type BackGuardNavigation = {
 
 type BackGuardNavigationEvent = {
   navigationType: string;
-  cancelable: boolean;
   preventDefault: () => void;
 };
 
@@ -150,47 +149,65 @@ export default function CatalogPage({
     return () => anyMql.removeListener(sync);
   }, []);
 
-  // Intercept browser back navigation and ask for confirmation before leaving.
+  // Intercept browser back navigation (button and Android back gesture) and
+  // ask for confirmation before leaving.
   useEffect(() => {
     const message = 'sengaja mo kembali apa kepencet nih?';
 
-    // Prefer the Navigation API (Chrome/Edge, including Android) which
-    // reliably catches the hardware back button and back gestures.
-    const nav = (window as unknown as { navigation?: BackGuardNavigation }).navigation;
-    if (nav && typeof nav.addEventListener === 'function') {
-      const onNavigate = (event: BackGuardNavigationEvent) => {
-        if (event.navigationType === 'traverse' && event.cancelable && !window.confirm(message)) {
-          event.preventDefault();
-        }
-      };
-      nav.addEventListener('navigate', onNavigate);
-      return () => nav.removeEventListener('navigate', onNavigate);
-    }
+    const pushGuard = () => {
+      window.history.pushState(
+        { ...(window.history.state || {}), __backGuard: true },
+        '',
+        window.location.href
+      );
+    };
 
-    // Fallback for browsers without the Navigation API (e.g. Safari/Firefox).
+    // Create a same-document guard entry on mount. Without it, on Android the
+    // back gesture is a cross-document traversal that cannot be intercepted and
+    // window.confirm() never fires.
     if (!guardPushed.current) {
-      window.history.pushState(null, '', window.location.href);
+      pushGuard();
       guardPushed.current = true;
     }
 
-    let ignoreNext = false;
-
-    const onPopState = () => {
-      if (ignoreNext) {
-        ignoreNext = false;
-        return;
-      }
-      if (window.confirm(message)) {
-        ignoreNext = true;
-        window.history.back();
-      } else {
-        ignoreNext = true;
-        window.history.go(1);
-      }
+    let leaving = false;
+    const leave = () => {
+      leaving = true;
+      // Skip the guard entry (and the duplicate of this page) to go back for real.
+      window.history.go(-2);
     };
 
-    window.addEventListener('popstate', onPopState);
-    return () => window.removeEventListener('popstate', onPopState);
+    const nav = (window as unknown as { navigation?: BackGuardNavigation }).navigation;
+
+    // Navigation API (Chrome/Edge, incl. Android): catches the back gesture.
+    const onNavigate = (event: BackGuardNavigationEvent) => {
+      if (event.navigationType !== 'traverse') return;
+      if (leaving) return;
+      event.preventDefault();
+      if (window.confirm(message)) leave();
+    };
+
+    // Fallback for browsers without the Navigation API (e.g. Safari/Firefox).
+    const onPopState = () => {
+      if (leaving) return;
+      pushGuard();
+      if (window.confirm(message)) leave();
+    };
+
+    const useNavigationApi = !!(nav && typeof nav.addEventListener === 'function');
+    if (useNavigationApi && nav) {
+      nav.addEventListener('navigate', onNavigate);
+    } else {
+      window.addEventListener('popstate', onPopState);
+    }
+
+    return () => {
+      if (useNavigationApi && nav) {
+        nav.removeEventListener('navigate', onNavigate);
+      } else {
+        window.removeEventListener('popstate', onPopState);
+      }
+    };
   }, []);
 
   const catCounts = useMemo(() => {
