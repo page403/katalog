@@ -28,6 +28,17 @@ type Banner = {
 
 type MetaItem = { id: string; name: string };
 
+type BackGuardNavigation = {
+  addEventListener: (type: string, listener: (event: BackGuardNavigationEvent) => void) => void;
+  removeEventListener: (type: string, listener: (event: BackGuardNavigationEvent) => void) => void;
+};
+
+type BackGuardNavigationEvent = {
+  navigationType: string;
+  cancelable: boolean;
+  preventDefault: () => void;
+};
+
 export default function CatalogPage({
   products,
   categories,
@@ -141,6 +152,22 @@ export default function CatalogPage({
 
   // Intercept browser back navigation and ask for confirmation before leaving.
   useEffect(() => {
+    const message = 'sengaja mo kembali apa kepencet nih?';
+
+    // Prefer the Navigation API (Chrome/Edge, including Android) which
+    // reliably catches the hardware back button and back gestures.
+    const nav = (window as unknown as { navigation?: BackGuardNavigation }).navigation;
+    if (nav && typeof nav.addEventListener === 'function') {
+      const onNavigate = (event: BackGuardNavigationEvent) => {
+        if (event.navigationType === 'traverse' && event.cancelable && !window.confirm(message)) {
+          event.preventDefault();
+        }
+      };
+      nav.addEventListener('navigate', onNavigate);
+      return () => nav.removeEventListener('navigate', onNavigate);
+    }
+
+    // Fallback for browsers without the Navigation API (e.g. Safari/Firefox).
     if (!guardPushed.current) {
       window.history.pushState(null, '', window.location.href);
       guardPushed.current = true;
@@ -153,7 +180,7 @@ export default function CatalogPage({
         ignoreNext = false;
         return;
       }
-      if (window.confirm('sengaja mo kembali apa kepencet nih?')) {
+      if (window.confirm(message)) {
         ignoreNext = true;
         window.history.back();
       } else {
