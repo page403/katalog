@@ -358,7 +358,7 @@ export default function AdminDashboard({ initialProducts }: AdminDashboardProps)
 
   const handleImport = async () => {
     if (!importFile) {
-      setImportMessage('Please choose a JSON file first.');
+      setImportMessage('pilih dolo .json file nya jir.');
       return;
     }
     setImporting(true);
@@ -368,7 +368,7 @@ export default function AdminDashboard({ initialProducts }: AdminDashboardProps)
     try {
       parsed = JSON.parse(await importFile.text());
     } catch {
-      setImportMessage('Invalid JSON file.');
+      setImportMessage('JSON filenya gabener plis.');
       setImporting(false);
       return;
     }
@@ -382,7 +382,7 @@ export default function AdminDashboard({ initialProducts }: AdminDashboardProps)
       const data = await res.json();
 
       if (res.ok) {
-        setImportMessage(`Imported ${data.total} rows — ${data.added} added, ${data.updated} updated.`);
+        setImportMessage(`Uda keimport ${data.total} rows — ${data.added} nambah, ${data.updated} data produk yg uda ada keupdate.`);
         setImportFile(null);
         if (fileInputRef.current) fileInputRef.current.value = '';
         const fresh = await fetch('/api/products');
@@ -392,7 +392,7 @@ export default function AdminDashboard({ initialProducts }: AdminDashboardProps)
         setImportMessage(data.error || 'Import failed.');
       }
     } catch {
-      setImportMessage('An error occurred during import.');
+      setImportMessage('Ada error saat import.');
     } finally {
       setImporting(false);
     }
@@ -988,11 +988,11 @@ export default function AdminDashboard({ initialProducts }: AdminDashboardProps)
               <h1 className="text-3xl font-bold mb-8 text-gray-800">Settings</h1>
 
               <div className="bg-white p-6 rounded-xl shadow-sm border border-gray-200 mb-8">
-                <h2 className="text-xl font-bold mb-2">Import Products from JSON</h2>
+                <h2 className="text-xl font-bold mb-2">Import Products dr JSON data</h2>
                 <p className="text-sm text-gray-600 mb-4">
-                  Upload a JSON array with rows containing <code className="font-mono">NAMABARANG</code>,{' '}
-                  <code className="font-mono">KEMASAN</code> and <code className="font-mono">KODESUPLIER</code>. Rows are
-                  merged into the products table by name: existing products are updated, new ones are added.
+                  Upload JSON array dgn row <code className="font-mono">NAMABARANG</code>,{' '}
+                  <code className="font-mono">KEMASAN</code> and <code className="font-mono">KODESUPLIER</code>. ntar rownya di merge
+                  into products table berdasarkan name: existing productsnya terupdate, new onesnya ditambahkan.
                 </p>
                 <div className="flex flex-col sm:flex-row gap-3">
                   <input
@@ -1010,7 +1010,7 @@ export default function AdminDashboard({ initialProducts }: AdminDashboardProps)
                     disabled={importing}
                     className="bg-blue-600 text-white px-4 py-2 rounded-lg hover:bg-blue-700 disabled:opacity-50 disabled:cursor-not-allowed"
                   >
-                    {importing ? 'Importing…' : 'Upload & Merge'}
+                    {importing ? 'Wait bentar lg importing…' : 'Upload & Merge'}
                   </button>
                 </div>
                 {importMessage && (
