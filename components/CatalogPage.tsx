@@ -1,5 +1,5 @@
 'use client';
-import { useMemo, useState, useEffect } from 'react';
+import { useMemo, useState, useEffect, useRef } from 'react';
 import Image from 'next/image';
 import Link from 'next/link';
 
@@ -62,6 +62,7 @@ export default function CatalogPage({
   const [cartCount, setCartCount] = useState<number>(0);
   const [onlyWithKemasan, setOnlyWithKemasan] = useState(false);
   const [menuOpen, setMenuOpen] = useState(false);
+  const guardPushed = useRef(false);
 
   const categoryNameById = useMemo(() => {
     const m: Record<string, string> = {};
@@ -136,6 +137,33 @@ export default function CatalogPage({
     // Safari fallback
     anyMql.addListener(sync);
     return () => anyMql.removeListener(sync);
+  }, []);
+
+  // Intercept browser back navigation and ask for confirmation before leaving.
+  useEffect(() => {
+    if (!guardPushed.current) {
+      window.history.pushState(null, '', window.location.href);
+      guardPushed.current = true;
+    }
+
+    let ignoreNext = false;
+
+    const onPopState = () => {
+      if (ignoreNext) {
+        ignoreNext = false;
+        return;
+      }
+      if (window.confirm('sengaja mo kembali apa kepencet nih?')) {
+        ignoreNext = true;
+        window.history.back();
+      } else {
+        ignoreNext = true;
+        window.history.go(1);
+      }
+    };
+
+    window.addEventListener('popstate', onPopState);
+    return () => window.removeEventListener('popstate', onPopState);
   }, []);
 
   const catCounts = useMemo(() => {
