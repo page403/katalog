@@ -517,8 +517,10 @@ export default function CatalogPage({
 
           <div className="flex items-center justify-between">
             {/* <span className="text-sm text-gray-600">Products ({filtered.length})</span> */}
-            {lastUpdate && (
-              <span className="text-sm font-bold text-gray-500">Diupdate pada: {lastUpdate}</span>
+            {lastUpdate && ( <>
+              <span className="text-sm text-gray-600">Diupdate pada:</span>
+              <span className="text-sm font-bold text-gray-500"> {lastUpdate}</span>
+              </>
             )}
           </div>
 
