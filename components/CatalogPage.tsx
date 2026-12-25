@@ -519,7 +519,7 @@ export default function CatalogPage({
             {/* <span className="text-sm text-gray-600">Products ({filtered.length})</span> */}
             {lastUpdate && ( <>
               <span className="text-sm text-gray-600">Diupdate: <span>&#8203;</span> </span>
-              <span className="text-sm font-bold text-gray-500"> {lastUpdate}</span>
+              <span className="text-sm font-bold text-gray-800"> {lastUpdate}</span>
               </>
             )}
           </div>
