@@ -16,7 +16,7 @@ export default async function Home() {
 
   const lastUpdate = latestImport
     ? new Date(latestImport.createdAt).toLocaleString('id-ID', {
-        dateStyle: 'short',
+        dateStyle: 'long',
         timeStyle: 'short',
         timeZone: 'Asia/Jakarta',
       })
