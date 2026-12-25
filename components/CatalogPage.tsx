@@ -44,12 +44,14 @@ export default function CatalogPage({
   tags,
   suppliers,
   banners = [],
+  lastUpdate = null,
 }: {
   products: Product[];
   categories: MetaItem[];
   tags: MetaItem[];
   suppliers: MetaItem[];
   banners?: Banner[];
+  lastUpdate?: string | null;
 }) {
   const published = products.filter((p) => p.status !== 'archived');
   const activeBanners = banners.filter(b => b.active);
@@ -515,6 +517,9 @@ export default function CatalogPage({
 
           <div className="flex items-center justify-between">
             <span className="text-sm text-gray-600">Products ({filtered.length})</span>
+            {lastUpdate && (
+              <span className="text-sm text-gray-500">Diupdate pada: {lastUpdate}</span>
+            )}
           </div>
 
           <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-6">

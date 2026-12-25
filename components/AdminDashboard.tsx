@@ -55,6 +55,8 @@ export default function AdminDashboard({ initialProducts }: AdminDashboardProps)
   const [importFile, setImportFile] = useState<File | null>(null);
   const [importing, setImporting] = useState(false);
   const [importMessage, setImportMessage] = useState('');
+  const [importSuccess, setImportSuccess] = useState(false);
+  const [importedTitles, setImportedTitles] = useState<string[]>([]);
   const fileInputRef = useRef<HTMLInputElement>(null);
 
   // Supplier Form State
@@ -359,16 +361,21 @@ export default function AdminDashboard({ initialProducts }: AdminDashboardProps)
   const handleImport = async () => {
     if (!importFile) {
       setImportMessage('pilih dolo .json file nya jir.');
+      setImportSuccess(false);
+      setImportedTitles([]);
       return;
     }
     setImporting(true);
     setImportMessage('');
+    setImportSuccess(false);
+    setImportedTitles([]);
 
     let parsed: unknown;
     try {
       parsed = JSON.parse(await importFile.text());
     } catch {
       setImportMessage('JSON filenya gabener plis.');
+      setImportSuccess(false);
       setImporting(false);
       return;
     }
@@ -382,16 +389,20 @@ export default function AdminDashboard({ initialProducts }: AdminDashboardProps)
       const data = await res.json();
 
       if (res.ok) {
+        setImportSuccess(true);
         setImportMessage(`Uda keimport ${data.total} rows — ${data.added} nambah, ${data.updated} data produk yg uda ada keupdate.`);
+        setImportedTitles(Array.isArray(data.addedTitles) ? data.addedTitles : []);
         setImportFile(null);
         if (fileInputRef.current) fileInputRef.current.value = '';
         const fresh = await fetch('/api/products');
         if (fresh.ok) setProducts(await fresh.json());
         router.refresh();
       } else {
+        setImportSuccess(false);
         setImportMessage(data.error || 'Import failed.');
       }
     } catch {
+      setImportSuccess(false);
       setImportMessage('Ada error saat import.');
     } finally {
       setImporting(false);
@@ -1002,6 +1013,8 @@ export default function AdminDashboard({ initialProducts }: AdminDashboardProps)
                     onChange={(e) => {
                       setImportFile(e.target.files?.[0] ?? null);
                       setImportMessage('');
+                      setImportSuccess(false);
+                      setImportedTitles([]);
                     }}
                     className="flex-1 px-3 py-2 border rounded-lg text-sm file:mr-3 file:py-1 file:px-3 file:rounded-md file:border-0 file:bg-gray-100 file:text-gray-700"
                   />
@@ -1016,11 +1029,21 @@ export default function AdminDashboard({ initialProducts }: AdminDashboardProps)
                 {importMessage && (
                   <p
                     className={`mt-4 text-sm px-3 py-2 rounded ${
-                      importMessage.includes('Imported') ? 'bg-green-100 text-green-700' : 'bg-red-100 text-red-700'
+                      importSuccess ? 'bg-green-100 text-green-700' : 'bg-red-100 text-red-700'
                     }`}
                   >
                     {importMessage}
                   </p>
+                )}
+                {importSuccess && importedTitles.length > 0 && (
+                  <div className="mt-3 bg-green-100 text-green-800 text-sm rounded p-3">
+                    <p className="font-semibold mb-1">Produk baru ditambahkan ({importedTitles.length}):</p>
+                    <div style={{ maxHeight: '10rem', overflowY: 'auto' }}>
+                      {importedTitles.map((title, i) => (
+                        <div key={i}>&bull; {title}</div>
+                      ))}
+                    </div>
+                  </div>
                 )}
               </div>
 

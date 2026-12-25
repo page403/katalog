@@ -54,6 +54,7 @@ const tagsFilePath = path.join(process.cwd(), 'data', 'tags.json');
 const categoriesFilePath = path.join(process.cwd(), 'data', 'categories.json');
 const salesFilePath = path.join(process.cwd(), 'data', 'sales.json');
 const bannerFilePath = path.join(process.cwd(), 'data', 'banner.json');
+const importLogFilePath = path.join(process.cwd(), 'data', 'import_logs.json');
 const kvReady = !!process.env.KV_REST_API_URL && !!process.env.KV_REST_API_TOKEN;
 const dbUrl = process.env.POSTGRES_URL || process.env.DATABASE_URL;
 const dbReady = !!dbUrl;
@@ -67,6 +68,7 @@ const KV_TAGS_KEY = 'tags';
 const KV_CATEGORIES_KEY = 'categories';
 const KV_SALES_KEY = 'sales';
 const KV_BANNER_KEY = 'banner';
+const KV_IMPORT_LOG_KEY = 'import_log';
 
 async function readFsProducts(): Promise<Product[]> {
   try {
@@ -185,6 +187,25 @@ async function writeFsBanner(banners: Banner[]) {
   fs.writeFileSync(bannerFilePath, JSON.stringify(banners, null, 2));
 }
 
+export interface ImportLog {
+  createdAt: string;
+  added: number;
+  updated: number;
+}
+
+async function readFsImportLog(): Promise<ImportLog | null> {
+  try {
+    const fileContents = fs.readFileSync(importLogFilePath, 'utf8');
+    return JSON.parse(fileContents) as ImportLog;
+  } catch {
+    return null;
+  }
+}
+
+function writeFsImportLog(log: ImportLog) {
+  fs.writeFileSync(importLogFilePath, JSON.stringify(log, null, 2));
+}
+
 async function ensureTable() {
   if (!useDb || !sql) return;
   await sql`
@@ -262,6 +283,14 @@ async function ensureTable() {
   await sql`
     ALTER TABLE products
     ADD COLUMN IF NOT EXISTS kode_supplier TEXT
+  `;
+  await sql`
+    CREATE TABLE IF NOT EXISTS import_logs (
+      id TEXT PRIMARY KEY,
+      created_at TIMESTAMPTZ DEFAULT NOW(),
+      added INTEGER DEFAULT 0,
+      updated INTEGER DEFAULT 0
+    )
   `;
 }
 
@@ -393,10 +422,11 @@ export type ImportProductInput = {
 function mergeImportedProducts(
   products: Product[],
   items: ImportProductInput[]
-): { list: Product[]; added: number; updated: number } {
+): { list: Product[]; added: number; updated: number; addedTitles: string[] } {
   const list = [...products];
   let added = 0;
   let updated = 0;
+  const addedTitles: string[] = [];
   for (const item of items) {
     const index = list.findIndex((p) => p.title === item.title);
     if (index >= 0) {
@@ -423,14 +453,15 @@ function mergeImportedProducts(
         kodeSupplier: item.kodeSupplier ?? null,
       });
       added++;
+      addedTitles.push(item.title);
     }
   }
-  return { list, added, updated };
+  return { list, added, updated, addedTitles };
 }
 
 export async function importProducts(
   items: ImportProductInput[]
-): Promise<{ added: number; updated: number }> {
+): Promise<{ added: number; updated: number; addedTitles: string[] }> {
   if (vercelWithoutStorage) {
     throw new Error('Storage not configured on Vercel. Set Neon Postgres or Vercel KV environment variables.');
   }
@@ -438,6 +469,7 @@ export async function importProducts(
     await ensureTable();
     let added = 0;
     let updated = 0;
+    const addedTitles: string[] = [];
     for (const item of items) {
       const existing = await sql`
         SELECT id FROM products WHERE title = ${item.title} LIMIT 1
@@ -455,18 +487,60 @@ export async function importProducts(
           VALUES (${`${Date.now()}${Math.random().toString(36).slice(2, 7)}`}, ${item.title}, 0, '', 'https://lh3.googleusercontent.com/pw/AP1GczNOqBf8pACDLficcD7rVJPe4PWy-ZTK8EIt8IsRJPzo50lSEiiazRu3ZqMH3esevR8fiB7A68UOQWDggFN1bMf-TiTp6QaQjtsGfSuX_HiIG19AVa9X2bsN5-h_t-QV1Zv-xhguBYi75PFizmZg-1McaA=w508-h381-s-no?authuser=1', 'published', ${item.kemasan ?? null}, ${item.kodeSupplier ?? null})
         `;
         added++;
+        addedTitles.push(item.title);
       }
     }
-    return { added, updated };
+    await recordImport(added, updated);
+    return { added, updated, addedTitles };
   }
   const products = await getProducts();
-  const { list, added, updated } = mergeImportedProducts(products, items);
+  const { list, added, updated, addedTitles } = mergeImportedProducts(products, items);
   if (useKv) {
     await kv.set(KV_KEY, list);
   } else {
     await writeFsProducts(list);
   }
-  return { added, updated };
+  await recordImport(added, updated);
+  return { added, updated, addedTitles };
+}
+
+export async function recordImport(added: number, updated: number): Promise<ImportLog> {
+  const log: ImportLog = { createdAt: new Date().toISOString(), added, updated };
+  if (useDb && sql) {
+    await ensureTable();
+    await sql`
+      INSERT INTO import_logs (id, added, updated)
+      VALUES (${`${Date.now()}${Math.random().toString(36).slice(2, 7)}`}, ${added}, ${updated})
+    `;
+    return log;
+  }
+  if (useKv) {
+    await kv.set(KV_IMPORT_LOG_KEY, log);
+    return log;
+  }
+  writeFsImportLog(log);
+  return log;
+}
+
+export async function getLatestImport(): Promise<ImportLog | null> {
+  if (useDb && sql) {
+    await ensureTable();
+    const rows = await sql`
+      SELECT created_at, added, updated FROM import_logs ORDER BY created_at DESC LIMIT 1
+    ` as unknown as Array<{ created_at: string | Date; added: number | string; updated: number | string }>;
+    if (!rows.length) return null;
+    const r = rows[0];
+    return {
+      createdAt: new Date(r.created_at).toISOString(),
+      added: Number(r.added),
+      updated: Number(r.updated),
+    };
+  }
+  if (useKv) {
+    const log = await kv.get<ImportLog>(KV_IMPORT_LOG_KEY);
+    return log ?? null;
+  }
+  return readFsImportLog();
 }
 
 export async function deleteProduct(id: string): Promise<boolean> {
