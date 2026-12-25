@@ -450,15 +450,9 @@ export default function CatalogPage({
                     style={{ transform: `translateX(-${currentBanner * 100}%)` }}
                   >
                     {activeBanners.map((banner) => (
-                      <div key={banner.id} className="relative min-w-full h-full flex flex-col md:flex-row">
-                        {/* Banner Image */}
-                        {banner.link && (
-                            <Link 
-                              href={banner.link.startsWith('http') ? banner.link : `https://${banner.link}`}
-                              className="inline-block w-fit text-white font-semibold rounded-lg transition-colors text-xs md:text-sm"
-                            >
-                              {/* Check Details */}
-                              <div className="relative w-full md:w-1/2 aspect-[4/3] md:aspect-auto md:h-full bg-white">
+                      <div key={banner.id} className="relative min-w-full flex flex-col md:flex-row">
+                        {/* Banner Image (responsive 4:3) */}
+                        <div className="relative w-full md:w-1/2 aspect-[4/3] bg-white overflow-hidden">
                           <Image
                             src={banner.image}
                             alt={banner.title}
@@ -466,23 +460,24 @@ export default function CatalogPage({
                             className="object-cover"
                             unoptimized
                           />
-                          
-                        </div>
-                        </Link>
+                          {banner.link && (
+                            <Link
+                              href={banner.link.startsWith('http') ? banner.link : `https://${banner.link}`}
+                              className="absolute inset-0"
+                              aria-label={banner.title}
+                            />
                           )}
-                        
+                        </div>
+
                         {/* Banner Content */}
-                        <div className="w-full md:w-1/2 p-6 md:p-10 flex flex-col justify-center bg-gray-50 md:h-full">
+                        <div className="w-full md:w-1/2 p-6 md:p-10 flex flex-col justify-center bg-gray-50">
                           <span className="text-xs md:text-sm font-bold tracking-widest text-blue-600 uppercase mb-1 md:mb-2">{banner.title}</span>
                           {banner.price > 0 && (
                             <p className="text-lg md:text-xl font-semibold text-green-600 mb-3 md:mb-4">
                               Rp. {banner.price.toLocaleString('id-ID')}
                             </p>
                           )}
-                          
                         </div>
-                            
-                        
                       </div>
                     ))}
                   </div>
